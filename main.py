@@ -2,7 +2,10 @@
 Демо-бот «Улыбка+» для стоматологических клиник. Запуск: python main.py
 Спека: SPEC_ulybka_plus.md
 """
+import asyncio
 import logging
+import sys
+
 from telegram import Update
 from telegram.ext import (
     Application,
@@ -15,6 +18,8 @@ from telegram.ext import (
 
 from config import BOT_TOKEN, DEMO_SWITCH_ENABLED
 from db import init_db
+from telegram_proxy import build_application, resolve_proxy_url
+from tor_launcher import start_tor_if_needed
 from start import handle_start, handle_qualification_callback, handle_patient, handle_owner
 from patient_menu import show_main_menu, get_main_keyboard, is_main_menu_button
 from texts import (
@@ -100,9 +105,37 @@ async def message_router(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     )
 
 
+async def _verify_bot(app: Application) -> str:
+    await app.initialize()
+    try:
+        me = await app.bot.get_me()
+        return me.username or str(me.id)
+    finally:
+        await app.shutdown()
+
+
 def main() -> None:
     init_db()
-    app = Application.builder().token(BOT_TOKEN).build()
+
+    proxy_url = resolve_proxy_url()
+    start_tor_if_needed(proxy_url)
+
+    try:
+        app, proxy = build_application(BOT_TOKEN)
+        username = asyncio.run(_verify_bot(app))
+    except Exception as exc:
+        logger.error("Не удалось подключиться к Telegram API: %s", exc)
+        print(
+            "Не удалось подключиться к Telegram API.\n"
+            "Быстрый старт:\n"
+            "  TELEGRAM_AUTO_START_TOR=true\n"
+            "  TELEGRAM_PROXY_URL=socks5h://127.0.0.1:9050\n"
+            "  D:\\Tor\\start-tor.ps1  — ручной запуск Tor\n"
+            f"\nОшибка: {exc}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     app.add_handler(CommandHandler("start", handle_start))
     if DEMO_SWITCH_ENABLED:
         app.add_handler(CommandHandler("patient", handle_patient))
@@ -111,7 +144,13 @@ def main() -> None:
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, message_router))
     app.add_handler(MessageHandler(filters.PHOTO | filters.Document.ALL, message_router))
     app.add_handler(MessageHandler(filters.CONTACT, message_router))
-    print("Демо-бот «Улыбка+» запущен")
+
+    logger.info(
+        "Демо-бот «Улыбка+» запущен: @%s (polling, proxy=%s)",
+        username,
+        proxy or "прямое подключение",
+    )
+    print(f"Демо-бот «Улыбка+» запущен (@{username})")
     app.run_polling()
 
 

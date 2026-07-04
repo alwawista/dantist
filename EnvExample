@@ -2,7 +2,7 @@
 BOT_TOKEN=
 
 # ID администратора (опционально, для /stats)
-ADMIN_ID=2128971944
+ADMIN_ID=
 
 # Путь к файлу SQLite (по умолчанию bot.db в корне проекта)
 # DATABASE_PATH=bot.db
@@ -11,7 +11,18 @@ ADMIN_ID=2128971944
 # CLINIC_PHONE=+79001234567
 
 # URL сайта клиники (для кнопок «Читать отзывы на сайте» и т.д.)
-# SITE_URL=https://ulybka-plus.example.com
+# SITE_URL=https://your-clinic.example.com
 
 # Демо: разрешить переключение ролей /patient и /owner (true/false). Для продакшена — false.
 # DEMO_SWITCH_ENABLED=true
+
+# Tor / прокси (если api.telegram.org недоступен)
+TELEGRAM_PROXY_URL=socks5h://127.0.0.1:9050
+TELEGRAM_USE_POLLING=true
+TELEGRAM_AUTO_TOR=true
+TELEGRAM_AUTO_START_TOR=true
+# Пути к Tor Expert Bundle (Windows) — укажите свои
+# TOR_EXE_PATH=C:\Tor\tor\tor.exe
+# TOR_CONFIG_PATH=C:\Tor\data\torrc
+# TOR_LOG_PATH=C:\Tor\data\tor-notices.log
+TOR_STARTUP_TIMEOUT=180
